@@ -1,0 +1,1894 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spider-Man vs Venom - Scontro a New York</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Inter:wght@400;600;800;900&display=swap" rel="stylesheet">
+    <style>
+        /* Stili personalizzati per atmosfera fumetto arcade */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #060913;
+            color: #ffffff;
+            overflow-x: hidden;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        .font-comic {
+            font-family: 'Bangers', cursive;
+            letter-spacing: 0.06em;
+        }
+
+        /* Effetto ombra testo fumetto */
+        .comic-stroke {
+            text-shadow: 
+                -2px -2px 0 #000,  
+                 2px -2px 0 #000,
+                -2px  2px 0 #000,
+                 2px  2px 0 #000,
+                 0px  4px 8px rgba(0,0,0,0.8);
+        }
+
+        .comic-stroke-lg {
+            text-shadow: 
+                -3px -3px 0 #000,  
+                 3px -3px 0 #000,
+                -3px  3px 0 #000,
+                 3px  3px 0 #000,
+                 0px  6px 15px rgba(0,0,0,0.9);
+        }
+
+        /* Animazione pulsante principale */
+        @keyframes pulseGlow {
+            0%, 100% {
+                box-shadow: 0 0 20px rgba(239, 68, 68, 0.7), 0 0 40px rgba(59, 130, 246, 0.4), inset 0 2px 0 rgba(255,255,255,0.4);
+                transform: scale(1);
+            }
+            50% {
+                box-shadow: 0 0 32px rgba(239, 68, 68, 0.95), 0 0 60px rgba(168, 85, 247, 0.6), inset 0 2px 0 rgba(255,255,255,0.6);
+                transform: scale(1.03);
+            }
+        }
+
+        .btn-fight {
+            animation: pulseGlow 2s infinite ease-in-out;
+            transition: transform 0.08s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.1s;
+        }
+
+        .btn-fight:active {
+            transform: scale(0.93) !important;
+            filter: brightness(1.25);
+        }
+
+        /* Canvas fluido */
+        #battleCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            border-radius: 1rem;
+        }
+
+        /* Barra HP ritardata */
+        .hp-trail {
+            transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .hp-main {
+            transition: width 0.12s ease-out;
+        }
+
+        /* Effetto banner annuncio */
+        @keyframes bannerPop {
+            0% { transform: translate(-50%, -50%) scale(0.2) rotate(-8deg); opacity: 0; }
+            50% { transform: translate(-50%, -50%) scale(1.15) rotate(2deg); opacity: 1; }
+            75% { transform: translate(-50%, -50%) scale(0.97) rotate(-1deg); opacity: 1; }
+            100% { transform: translate(-50%, -50%) scale(1) rotate(0deg); opacity: 1; }
+        }
+
+        .animate-banner {
+            animation: bannerPop 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between bg-gradient-to-b from-[#050814] via-[#0b1126] to-[#070a17] p-2 sm:p-4">
+
+    <!-- HEADER / HUD ARCADE IN ALTO -->
+    <header class="w-full max-w-6xl mx-auto z-20">
+        <!-- Barra superiore titolo e audio -->
+        <div class="flex items-center justify-between mb-2 px-1">
+            <div class="flex items-center gap-2">
+                <span class="px-2.5 py-0.5 text-xs font-extrabold uppercase tracking-wider bg-red-600 text-white rounded-md shadow">ARCADE EDITION</span>
+                <h1 class="font-comic text-xl sm:text-3xl tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-red-500 via-white to-purple-400 drop-shadow">
+                    SPIDER-MAN VS VENOM
+                </h1>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <!-- Contatore Round -->
+                <span id="roundBadge" class="px-3 py-1 rounded-full bg-slate-800/90 border border-slate-600/60 text-xs sm:text-sm font-bold text-amber-300 shadow">
+                    ROUND 1
+                </span>
+                <!-- Pulsante Audio Mute/Unmute -->
+                <button id="audioToggleBtn" aria-label="Attiva o disattiva audio" class="p-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-600/70 text-white transition shadow-lg active:scale-95">
+                    <svg id="iconSoundOn" class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14"/>
+                    </svg>
+                    <svg id="iconSoundOff" class="w-5 h-5 text-rose-400 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- Barre della Vita (HP) stile Picchiaduro -->
+        <div class="grid grid-cols-11 gap-2 sm:gap-3 items-center bg-slate-900/80 backdrop-blur-md p-2.5 sm:p-3 rounded-2xl border border-slate-700/70 shadow-2xl">
+            
+            <!-- LATO SPIDER-MAN -->
+            <div class="col-span-5 flex flex-col">
+                <div class="flex items-center justify-between mb-1">
+                    <div class="flex items-center gap-2">
+                        <!-- Ritratto SVG Spider-Man -->
+                        <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-red-600 to-blue-800 p-1 border-2 border-red-400 shadow-md flex items-center justify-center shrink-0">
+                            <svg viewBox="0 0 40 40" class="w-full h-full">
+                                <ellipse cx="20" cy="20" rx="14" ry="17" fill="#dc2626"/>
+                                <path d="M8 16 Q14 14 17 21 Q12 24 8 16 Z" fill="#ffffff" stroke="#111" stroke-width="1.8"/>
+                                <path d="M32 16 Q26 14 23 21 Q28 24 32 16 Z" fill="#ffffff" stroke="#111" stroke-width="1.8"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <span class="font-comic text-lg sm:text-2xl text-red-400 comic-stroke leading-none block">SPIDER-MAN</span>
+                            <span id="spideyStatus" class="text-[10px] sm:text-xs font-semibold text-sky-300 uppercase tracking-wider">Pronto</span>
+                        </div>
+                    </div>
+                    <span id="spideyHpText" class="font-extrabold text-xs sm:text-sm text-white bg-slate-800 px-2 py-0.5 rounded-md border border-slate-700">1000 / 1000</span>
+                </div>
+                <!-- Barra HP Spider-Man -->
+                <div class="w-full h-4 sm:h-5 bg-slate-950 rounded-full p-0.5 border border-slate-600/80 relative overflow-hidden shadow-inner">
+                    <div id="spideyHpTrail" class="hp-trail h-full bg-amber-400 rounded-full absolute top-0 left-0" style="width: 100%;"></div>
+                    <div id="spideyHpBar" class="hp-main h-full bg-gradient-to-r from-red-600 via-red-500 to-sky-400 rounded-full relative z-10" style="width: 100%;"></div>
+                </div>
+            </div>
+
+            <!-- VS CENTRALE -->
+            <div class="col-span-1 flex flex-col items-center justify-center">
+                <span class="font-comic text-2xl sm:text-4xl text-amber-400 comic-stroke">VS</span>
+            </div>
+
+            <!-- LATO VENOM -->
+            <div class="col-span-5 flex flex-col">
+                <div class="flex items-center justify-between mb-1">
+                    <span id="venomHpText" class="font-extrabold text-xs sm:text-sm text-white bg-slate-800 px-2 py-0.5 rounded-md border border-slate-700">1000 / 1000</span>
+                    <div class="flex items-center gap-2 text-right">
+                        <div>
+                            <span class="font-comic text-lg sm:text-2xl text-purple-400 comic-stroke leading-none block">VENOM</span>
+                            <span id="venomStatus" class="text-[10px] sm:text-xs font-semibold text-purple-300 uppercase tracking-wider">Affamato</span>
+                        </div>
+                        <!-- Ritratto SVG Venom -->
+                        <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-slate-900 to-purple-950 p-1 border-2 border-purple-500 shadow-md flex items-center justify-center shrink-0">
+                            <svg viewBox="0 0 40 40" class="w-full h-full">
+                                <ellipse cx="20" cy="20" rx="15" ry="17" fill="#0f172a"/>
+                                <path d="M6 12 Q15 15 17 21 Q10 21 6 12 Z" fill="#ffffff"/>
+                                <path d="M34 12 Q25 15 23 21 Q30 21 34 12 Z" fill="#ffffff"/>
+                                <path d="M9 26 Q20 35 31 26 Q20 30 9 26 Z" fill="#ef4444"/>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+                <!-- Barra HP Venom (si svuota da sinistra verso destra per simmetria arcade) -->
+                <div class="w-full h-4 sm:h-5 bg-slate-950 rounded-full p-0.5 border border-slate-600/80 relative overflow-hidden shadow-inner">
+                    <div id="venomHpTrail" class="hp-trail h-full bg-amber-400 rounded-full absolute top-0 right-0" style="width: 100%;"></div>
+                    <div id="venomHpBar" class="hp-main h-full bg-gradient-to-l from-purple-700 via-fuchsia-600 to-slate-300 rounded-full relative z-10 ml-auto" style="width: 100%;"></div>
+                </div>
+            </div>
+
+        </div>
+    </header>
+
+    <!-- ARENA PRINCIPALE (CANVAS 2D + OVERLAYS) -->
+    <main class="relative w-full max-w-6xl mx-auto my-2 sm:my-3 flex-grow flex items-center justify-center min-h-[340px] sm:min-h-[450px] md:min-h-[500px] rounded-2xl border-2 border-slate-700/80 shadow-[0_0_50px_rgba(0,0,0,0.9)] overflow-hidden bg-[#060916]">
+        
+        <canvas id="battleCanvas"></canvas>
+
+        <!-- Indicatore Combo Fluttuante -->
+        <div id="comboContainer" class="pointer-events-none absolute top-4 left-4 sm:top-6 sm:left-6 transition-all duration-200 opacity-0 scale-75">
+            <div class="bg-gradient-to-r from-amber-500 to-red-600 px-4 py-1.5 rounded-xl border-2 border-white shadow-xl transform -rotate-3">
+                <span id="comboCount" class="font-comic text-3xl sm:text-4xl text-white comic-stroke">2 HIT</span>
+                <span class="block text-[10px] sm:text-xs font-black uppercase tracking-widest text-amber-100">COMBO SPETTACOLARE!</span>
+            </div>
+        </div>
+
+        <!-- Nome ultima mossa eseguita -->
+        <div id="moveFeed" class="pointer-events-none absolute top-4 right-4 sm:top-6 sm:right-6 flex flex-col items-end gap-1.5 max-w-[55%]">
+            <!-- Popolato dinamicamente -->
+        </div>
+
+        <!-- Banner Annunci (ROUND 1, KO, ecc.) -->
+        <div id="centerBanner" class="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-30 text-center hidden">
+            <div id="bannerText" class="font-comic text-5xl sm:text-7xl md:text-8xl text-amber-400 comic-stroke-lg whitespace-nowrap">
+                ROUND 1 - INIZIA!
+            </div>
+            <div id="bannerSubtext" class="font-extrabold text-sm sm:text-xl text-white bg-black/70 px-4 py-1 rounded-full mt-1 inline-block border border-white/20">
+                Premi COMBATTI per scatenare l'azione!
+            </div>
+        </div>
+
+        <!-- Schermata Vittoria / Fine Scontro -->
+        <div id="victoryModal" class="hidden absolute inset-0 z-40 bg-slate-950/75 backdrop-blur-sm flex flex-col items-center justify-center p-4 text-center">
+            <div class="bg-gradient-to-b from-slate-900 to-slate-950 border-2 border-amber-400/80 rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-[0_0_60px_rgba(251,191,36,0.35)] transform transition-all">
+                <span class="px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400 text-amber-300 text-xs font-extrabold uppercase tracking-widest">
+                    SCONTRO CONCLUSO
+                </span>
+                <h2 id="winnerTitle" class="font-comic text-5xl sm:text-6xl text-white comic-stroke-lg mt-2 mb-1">
+                    SPIDER-MAN VINCE!
+                </h2>
+                <p id="winnerSubtitle" class="text-slate-300 text-sm sm:text-base mb-5">
+                    Il quartiere è di nuovo al sicuro grazie all'amichevole Spider-Man!
+                </p>
+
+                <!-- Statistiche Scontro -->
+                <div class="grid grid-cols-2 gap-3 bg-slate-900/90 p-3 rounded-2xl border border-slate-800 mb-6 text-left">
+                    <div>
+                        <span class="text-[11px] text-slate-400 uppercase font-bold block">Colpi Totali</span>
+                        <span id="statHits" class="text-xl font-black text-white">0</span>
+                    </div>
+                    <div>
+                        <span class="text-[11px] text-slate-400 uppercase font-bold block">Combo Massimo</span>
+                        <span id="statMaxCombo" class="text-xl font-black text-amber-400">0 HIT</span>
+                    </div>
+                </div>
+
+                <button id="restartBtnModal" class="w-full py-3.5 px-6 rounded-2xl font-comic text-2xl sm:text-3xl tracking-wider text-white bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-600 hover:from-emerald-400 hover:to-cyan-500 border-2 border-white/80 shadow-xl active:scale-95 transition cursor-pointer">
+                    RICOMINCIA SCONTRO
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <!-- PANNELLO CONTROLLI IN BASSO -->
+    <footer class="w-full max-w-6xl mx-auto z-20">
+        <div class="bg-slate-900/90 backdrop-blur-md p-3 sm:p-4 rounded-2xl border border-slate-700/80 shadow-2xl flex flex-col sm:flex-row items-center justify-between gap-3">
+            
+            <!-- Pulsante Combattimento Automatico -->
+            <button id="autoFightBtn" class="w-full sm:w-auto flex items-center justify-center gap-2.5 px-4 py-3 rounded-xl font-bold text-sm sm:text-base bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 transition active:scale-95 cursor-pointer">
+                <span id="autoDot" class="w-3 h-3 rounded-full bg-slate-500 transition-colors"></span>
+                <span>Combattimento Automatico: <strong id="autoStateText" class="text-slate-400">OFF</strong></span>
+            </button>
+
+            <!-- PULSANTE PRINCIPALE "COMBATTI!" -->
+            <button id="fightBtn" class="btn-fight w-full sm:w-auto flex-grow max-w-md py-3.5 sm:py-4 px-8 rounded-2xl font-comic text-3xl sm:text-4xl tracking-widest text-white bg-gradient-to-r from-red-600 via-rose-600 to-purple-700 border-2 border-white/90 shadow-2xl cursor-pointer flex items-center justify-center gap-3">
+                <span>⚡ COMBATTI! ⚡</span>
+            </button>
+
+            <!-- Pulsante Reset Rapido -->
+            <button id="resetBtnFooter" class="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-3 rounded-xl font-bold text-sm sm:text-base bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 transition active:scale-95 cursor-pointer">
+                <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                </svg>
+                <span>Ricomincia</span>
+            </button>
+
+        </div>
+    </footer>
+
+    <!-- LOGICA JAVASCRIPT: AUDIO PROCEDURALE, MOTORE DI BATTAGLIA E ANIMAZIONI CANVAS -->
+    <script>
+        /**
+         * SINTETIZZATORE AUDIO PROCEDURALE (WEB AUDIO API)
+         * Genera tutti gli effetti sonori senza dipendere da file esterni.
+         */
+        class SoundEngine {
+            constructor() {
+                this.ctx = null;
+                this.muted = false;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    this.ctx = new AudioContext();
+                }
+                if (this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            toggleMute() {
+                this.muted = !this.muted;
+                return this.muted;
+            }
+
+            // Suono lancio ragnatela ("THWIP!")
+            playWebShoot() {
+                if (this.muted) return;
+                this.init();
+                const now = this.ctx.currentTime;
+
+                // Rumore bianco filtrato per effetto pressione ragnatela
+                const bufferSize = this.ctx.sampleRate * 0.22;
+                const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    data[i] = Math.random() * 2 - 1;
+                }
+
+                const noise = this.ctx.createBufferSource();
+                noise.buffer = buffer;
+
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'bandpass';
+                filter.frequency.setValueAtTime(900, now);
+                filter.frequency.exponentialRampToValueAtTime(3400, now + 0.12);
+                filter.frequency.exponentialRampToValueAtTime(1200, now + 0.22);
+                filter.Q.value = 3.5;
+
+                const gain = this.ctx.createGain();
+                gain.gain.setValueAtTime(0.01, now);
+                gain.gain.linearRampToValueAtTime(0.45, now + 0.04);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+
+                noise.connect(filter);
+                filter.connect(gain);
+                gain.connect(this.ctx.destination);
+                noise.start(now);
+            }
+
+            // Suono impatto pugno / calcio ("POW! / SMASH!")
+            playImpact(heavy = false) {
+                if (this.muted) return;
+                this.init();
+                const now = this.ctx.currentTime;
+
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = heavy ? 'triangle' : 'sine';
+
+                const startFreq = heavy ? 170 : 230;
+                const endFreq = heavy ? 32 : 55;
+                const duration = heavy ? 0.35 : 0.2;
+
+                osc.frequency.setValueAtTime(startFreq, now);
+                osc.frequency.exponentialRampToValueAtTime(endFreq, now + duration);
+
+                gain.gain.setValueAtTime(heavy ? 0.7 : 0.5, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + duration);
+
+                // Aggiunta rumore impatto croccante
+                const bufSize = this.ctx.sampleRate * 0.14;
+                const buf = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate);
+                const d = buf.getChannelData(0);
+                for (let i = 0; i < bufSize; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufSize * 0.3));
+                const noise = this.ctx.createBufferSource();
+                noise.buffer = buf;
+
+                const nGain = this.ctx.createGain();
+                nGain.gain.setValueAtTime(heavy ? 0.5 : 0.3, now);
+                nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+
+                noise.connect(nGain);
+                nGain.connect(this.ctx.destination);
+                noise.start(now);
+            }
+
+            // Suono ruggito sonico di Venom ("ROAR!")
+            playVenomRoar() {
+                if (this.muted) return;
+                this.init();
+                const now = this.ctx.currentTime;
+
+                const osc1 = this.ctx.createOscillator();
+                const osc2 = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+
+                osc1.type = 'sawtooth';
+                osc2.type = 'square';
+
+                osc1.frequency.setValueAtTime(115, now);
+                osc1.frequency.linearRampToValueAtTime(145, now + 0.15);
+                osc1.frequency.exponentialRampToValueAtTime(48, now + 0.65);
+
+                osc2.frequency.setValueAtTime(112, now);
+                osc2.frequency.exponentialRampToValueAtTime(44, now + 0.65);
+
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(650, now);
+                filter.frequency.linearRampToValueAtTime(1100, now + 0.2);
+                filter.frequency.exponentialRampToValueAtTime(220, now + 0.65);
+
+                gain.gain.setValueAtTime(0.01, now);
+                gain.gain.linearRampToValueAtTime(0.45, now + 0.08);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
+
+                osc1.connect(filter);
+                osc2.connect(filter);
+                filter.connect(gain);
+                gain.connect(this.ctx.destination);
+
+                osc1.start(now);
+                osc2.start(now);
+                osc1.stop(now + 0.65);
+                osc2.stop(now + 0.65);
+            }
+
+            // Suono Senso di Ragno ("BZZZT!")
+            playSpideySense() {
+                if (this.muted) return;
+                this.init();
+                const now = this.ctx.currentTime;
+
+                const osc = this.ctx.createOscillator();
+                const lfo = this.ctx.createOscillator();
+                const lfoGain = this.ctx.createGain();
+                const mainGain = this.ctx.createGain();
+
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(980, now);
+                osc.frequency.linearRampToValueAtTime(1320, now + 0.28);
+
+                lfo.frequency.value = 38;
+                lfoGain.gain.value = 180;
+
+                lfo.connect(lfoGain);
+                lfoGain.connect(osc.frequency);
+
+                mainGain.gain.setValueAtTime(0.28, now);
+                mainGain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+
+                osc.connect(mainGain);
+                mainGain.connect(this.ctx.destination);
+
+                osc.start(now);
+                lfo.start(now);
+                osc.stop(now + 0.3);
+                lfo.stop(now + 0.3);
+            }
+
+            // Fanfara Vittoria / KO
+            playVictory() {
+                if (this.muted) return;
+                this.init();
+                const now = this.ctx.currentTime;
+                const notes = [523.25, 659.25, 783.99, 1046.50]; // Do5, Mi5, Sol5, Do6
+
+                notes.forEach((freq, idx) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    const start = now + idx * 0.11;
+                    const dur = idx === notes.length - 1 ? 0.6 : 0.18;
+
+                    osc.frequency.setValueAtTime(freq, start);
+                    gain.gain.setValueAtTime(0.35, start);
+                    gain.gain.exponentialRampToValueAtTime(0.001, start + dur);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(start);
+                    osc.stop(start + dur);
+                });
+            }
+        }
+
+        const sound = new SoundEngine();
+
+        /**
+         * MOTORE GRAFICO E DI GIOCO (CANVAS 2D)
+         */
+        const canvas = document.getElementById('battleCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // Elementi UI
+        const fightBtn = document.getElementById('fightBtn');
+        const autoFightBtn = document.getElementById('autoFightBtn');
+        const autoDot = document.getElementById('autoDot');
+        const autoStateText = document.getElementById('autoStateText');
+        const resetBtnFooter = document.getElementById('resetBtnFooter');
+        const restartBtnModal = document.getElementById('restartBtnModal');
+        const audioToggleBtn = document.getElementById('audioToggleBtn');
+        const iconSoundOn = document.getElementById('iconSoundOn');
+        const iconSoundOff = document.getElementById('iconSoundOff');
+
+        const spideyHpBar = document.getElementById('spideyHpBar');
+        const spideyHpTrail = document.getElementById('spideyHpTrail');
+        const spideyHpText = document.getElementById('spideyHpText');
+        const spideyStatus = document.getElementById('spideyStatus');
+
+        const venomHpBar = document.getElementById('venomHpBar');
+        const venomHpTrail = document.getElementById('venomHpTrail');
+        const venomHpText = document.getElementById('venomHpText');
+        const venomStatus = document.getElementById('venomStatus');
+
+        const comboContainer = document.getElementById('comboContainer');
+        const comboCount = document.getElementById('comboCount');
+        const moveFeed = document.getElementById('moveFeed');
+        const centerBanner = document.getElementById('centerBanner');
+        const bannerText = document.getElementById('bannerText');
+        const bannerSubtext = document.getElementById('bannerSubtext');
+        const roundBadge = document.getElementById('roundBadge');
+
+        const victoryModal = document.getElementById('victoryModal');
+        const winnerTitle = document.getElementById('winnerTitle');
+        const winnerSubtitle = document.getElementById('winnerSubtitle');
+        const statHits = document.getElementById('statHits');
+        const statMaxCombo = document.getElementById('statMaxCombo');
+
+        // Stato globale dello scontro
+        const MAX_HP = 1000;
+        let state = {
+            round: 1,
+            spideyHp: MAX_HP,
+            venomHp: MAX_HP,
+            isGameOver: false,
+            slowMoFactor: 1.0,
+            slowMoTimer: 0,
+            autoFight: false,
+            autoFightTimer: 0,
+            combo: 0,
+            maxCombo: 0,
+            totalHits: 0,
+            lastAttacker: null,
+            shakeTime: 0,
+            shakeIntensity: 0,
+            flashAlpha: 0,
+            flashColor: '#ffffff',
+            time: 0
+        };
+
+        // Entità dei due combattenti
+        const spidey = {
+            x: 0, y: 0, baseX: 0, baseY: 0,
+            vx: 0, vy: 0,
+            action: 'idle', // idle, webShot, swingKick, punchCombo, dodgeSense, hurt, victory, ko
+            actionTimer: 0,
+            actionDuration: 0,
+            webbedTarget: 0,
+            senseRings: 0,
+            scale: 1
+        };
+
+        const venom = {
+            x: 0, y: 0, baseX: 0, baseY: 0,
+            vx: 0, vy: 0,
+            action: 'idle', // idle, tentacleWhip, groundSlam, sonicRoar, clawSlash, hurt, trapped, victory, ko
+            actionTimer: 0,
+            actionDuration: 0,
+            trappedTimer: 0,
+            roarWave: 0,
+            tonguePhase: 0,
+            scale: 1
+        };
+
+        // Liste di effetti particellari, ragnatele e fumetti onomatopeici
+        let particles = [];
+        let webLines = [];
+        let comicPopups = [];
+        let shockwaves = [];
+        let buildings = [];
+
+        // Ridimensionamento dinamico del Canvas
+        function resizeCanvas() {
+            const rect = canvas.parentElement.getBoundingClientRect();
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            const w = rect.width;
+            const h = rect.height;
+
+            // Posizioni base proporzionali alla larghezza dello schermo
+            spidey.baseX = w * 0.27;
+            spidey.baseY = h * 0.78;
+            venom.baseX = w * 0.73;
+            venom.baseY = h * 0.78;
+
+            if (spidey.action === 'idle') {
+                spidey.x = spidey.baseX;
+                spidey.y = spidey.baseY;
+            }
+            if (venom.action === 'idle') {
+                venom.x = venom.baseX;
+                venom.y = venom.baseY;
+            }
+
+            // Scala personaggi adattiva per mobile/desktop
+            const responsiveScale = Math.max(0.65, Math.min(1.15, w / 850));
+            spidey.scale = responsiveScale;
+            venom.scale = responsiveScale;
+
+            generateCityscape(w, h);
+        }
+
+        // Genera lo skyline notturno di New York
+        function generateCityscape(w, h) {
+            buildings = [];
+            let curX = -20;
+            while (curX < w + 40) {
+                const bw = 45 + Math.random() * 65;
+                const bh = h * (0.28 + Math.random() * 0.42);
+                const layer = Math.random() > 0.45 ? 1 : 0; // 0 = sfondo lontano, 1 = primo piano
+                const windows = [];
+                const cols = Math.floor((bw - 12) / 12);
+                const rows = Math.floor((bh - 20) / 16);
+                for (let r = 0; r < rows; r++) {
+                    for (let c = 0; c < cols; c++) {
+                        if (Math.random() > 0.58) {
+                            windows.push({
+                                rx: 8 + c * 12,
+                                ry: 12 + r * 16,
+                                lit: Math.random() > 0.25,
+                                color: Math.random() > 0.85 ? '#38bdf8' : '#fef08a'
+                            });
+                        }
+                    }
+                }
+                buildings.push({
+                    x: curX,
+                    y: h * 0.84 - bh,
+                    w: bw,
+                    h: bh,
+                    layer,
+                    hasSpire: Math.random() > 0.72,
+                    windows
+                });
+                curX += bw - 6;
+            }
+            // Ordina per profondità
+            buildings.sort((a, b) => a.layer - b.layer);
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+
+        /**
+         * GESTIONE BANNER E FEED TESTUALE
+         */
+        function showBanner(title, subtitle, duration = 1500) {
+            bannerText.textContent = title;
+            bannerSubtext.textContent = subtitle;
+            centerBanner.classList.remove('hidden');
+            centerBanner.classList.remove('animate-banner');
+            void centerBanner.offsetWidth; // trigger reflow
+            centerBanner.classList.add('animate-banner');
+
+            if (duration > 0) {
+                setTimeout(() => {
+                    if (!state.isGameOver) {
+                        centerBanner.classList.add('hidden');
+                    }
+                }, duration);
+            }
+        }
+
+        function addMoveFeed(fighter, moveName, damage) {
+            const badge = document.createElement('div');
+            const isSpidey = fighter === 'spidey';
+            badge.className = `px-3 py-1 rounded-lg text-xs sm:text-sm font-extrabold shadow-lg border backdrop-blur-sm transition-all duration-300 transform translate-x-0 ${
+                isSpidey 
+                ? 'bg-red-950/85 border-red-500/70 text-red-200' 
+                : 'bg-purple-950/85 border-purple-500/70 text-purple-200'
+            }`;
+            badge.innerHTML = `${isSpidey ? '🕷️' : '🖤'} ${moveName} <span class="text-amber-300 ml-1">-${damage} HP</span>`;
+            moveFeed.prepend(badge);
+
+            if (moveFeed.children.length > 3) {
+                moveFeed.lastElementChild.remove();
+            }
+            setTimeout(() => {
+                badge.style.opacity = '0';
+                setTimeout(() => badge.remove(), 300);
+            }, 2200);
+        }
+
+        function updateHUD() {
+            const spideyPct = Math.max(0, (state.spideyHp / MAX_HP) * 100);
+            const venomPct = Math.max(0, (state.venomHp / MAX_HP) * 100);
+
+            spideyHpBar.style.width = `${spideyPct}%`;
+            spideyHpTrail.style.width = `${spideyPct}%`;
+            spideyHpText.textContent = `${Math.ceil(state.spideyHp)} / ${MAX_HP}`;
+
+            venomHpBar.style.width = `${venomPct}%`;
+            venomHpTrail.style.width = `${venomPct}%`;
+            venomHpText.textContent = `${Math.ceil(state.venomHp)} / ${MAX_HP}`;
+
+            // Aggiorna stato testuale
+            if (venom.trappedTimer > 0) {
+                venomStatus.textContent = 'INTRAPPOLATO!';
+                venomStatus.className = 'text-[10px] sm:text-xs font-black text-amber-400 uppercase tracking-wider animate-pulse';
+            } else if (state.venomHp < 300) {
+                venomStatus.textContent = 'FURIA SIMBIONTE';
+            } else {
+                venomStatus.textContent = 'Affamato';
+                venomStatus.className = 'text-[10px] sm:text-xs font-semibold text-purple-300 uppercase tracking-wider';
+            }
+
+            if (spidey.senseRings > 0) {
+                spideyStatus.textContent = 'SENSO DI RAGNO!';
+                spideyStatus.className = 'text-[10px] sm:text-xs font-black text-amber-300 uppercase tracking-wider';
+            } else if (state.spideyHp < 300) {
+                spideyStatus.textContent = 'NON MOLLA MAI!';
+            } else {
+                spideyStatus.textContent = 'Agilità Massima';
+                spideyStatus.className = 'text-[10px] sm:text-xs font-semibold text-sky-300 uppercase tracking-wider';
+            }
+
+            // Combo HUD
+            if (state.combo >= 2) {
+                comboContainer.classList.remove('opacity-0', 'scale-75');
+                comboContainer.classList.add('opacity-100', 'scale-100');
+                comboCount.textContent = `${state.combo} HIT`;
+            } else {
+                comboContainer.classList.add('opacity-0', 'scale-75');
+                comboContainer.classList.remove('opacity-100', 'scale-100');
+            }
+        }
+
+        /**
+         * SPAWN EFFETTI VISIVI (PARTICELLE, ONOMATOPEE, RAGNATELE, ONDE D'URTO)
+         */
+        function spawnComicWord(text, x, y, color = '#facc15', borderColor = '#000000') {
+            comicPopups.push({
+                text,
+                x,
+                y,
+                vx: (Math.random() - 0.5) * 40,
+                vy: -55 - Math.random() * 35,
+                scale: 0.2,
+                targetScale: 1.05 + Math.random() * 0.25,
+                rotation: (Math.random() - 0.5) * 0.35,
+                color,
+                borderColor,
+                life: 0.95,
+                maxLife: 0.95
+            });
+        }
+
+        function spawnParticles(x, y, count, colors, speed = 260, sizeRange = [3, 8], gravity = 450) {
+            for (let i = 0; i < count; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const spd = (0.3 + Math.random() * 0.7) * speed;
+                particles.push({
+                    x,
+                    y,
+                    vx: Math.cos(angle) * spd,
+                    vy: Math.sin(angle) * spd - 60,
+                    size: sizeRange[0] + Math.random() * (sizeRange[1] - sizeRange[0]),
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    life: 0.45 + Math.random() * 0.45,
+                    maxLife: 0.9,
+                    gravity
+                });
+            }
+        }
+
+        function spawnShockwave(x, y, color, maxRadius = 150) {
+            shockwaves.push({
+                x, y,
+                radius: 10,
+                maxRadius,
+                color,
+                life: 0.45,
+                maxLife: 0.45
+            });
+        }
+
+        function triggerScreenShake(intensity = 10, duration = 0.25) {
+            state.shakeIntensity = intensity;
+            state.shakeTime = duration;
+        }
+
+        function triggerFlash(color = '#ffffff', alpha = 0.45) {
+            state.flashColor = color;
+            state.flashAlpha = alpha;
+        }
+
+        /**
+         * LOGICA DELLE MOSSE DI COMBATTIMENTO
+         */
+        function executeCombatStep() {
+            if (state.isGameOver) return;
+            sound.init();
+
+            // Decidi chi attacca (bilanciato con leggero vantaggio a chi è in svantaggio o alternanza dinamica)
+            let spideyChance = 0.52;
+            if (venom.trappedTimer > 0) spideyChance = 0.85; // Spider-Man sfrutta Venom intrappolato
+            if (state.spideyHp < state.venomHp - 150) spideyChance = 0.62;
+            if (state.venomHp < state.spideyHp - 150) spideyChance = 0.40;
+
+            const attacker = Math.random() < spideyChance ? 'spidey' : 'venom';
+
+            // Aggiorna contatore Combo
+            if (state.lastAttacker === attacker) {
+                state.combo++;
+            } else {
+                state.combo = 1;
+                state.lastAttacker = attacker;
+            }
+            if (state.combo > state.maxCombo) state.maxCombo = state.combo;
+            state.totalHits++;
+
+            if (attacker === 'spidey') {
+                triggerSpideyMove();
+            } else {
+                triggerVenomMove();
+            }
+
+            updateHUD();
+        }
+
+        function triggerSpideyMove() {
+            const moves = ['webShot', 'swingKick', 'punchCombo', 'dodgeSense'];
+            // Evita di ripetere la stessa mossa due volte di fila
+            const available = moves.filter(m => m !== spidey.action);
+            const move = available[Math.floor(Math.random() * available.length)];
+
+            spidey.action = move;
+            spidey.actionTimer = 0.65;
+            spidey.actionDuration = 0.65;
+
+            const targetX = venom.x - 40 * spidey.scale;
+            const targetY = venom.y - 60 * spidey.scale;
+
+            if (move === 'webShot') {
+                // LANCIO RAGNATELA INTRAPPOLANTE
+                const dmg = Math.floor(75 + Math.random() * 45);
+                sound.playWebShoot();
+                venom.trappedTimer = 1.6;
+                venom.action = 'trapped';
+                venom.actionTimer = 0.6;
+
+                // Crea scie di ragnatela
+                for (let i = 0; i < 4; i++) {
+                    webLines.push({
+                        x1: spidey.x + 25 * spidey.scale,
+                        y1: spidey.y - 65 * spidey.scale,
+                        x2: venom.x + (Math.random() - 0.5) * 40,
+                        y2: venom.y - 40 - Math.random() * 70,
+                        life: 1.4,
+                        maxLife: 1.4
+                    });
+                }
+
+                spawnComicWord('THWIP!', (spidey.x + venom.x) / 2, venom.y - 135 * venom.scale, '#ffffff', '#ef4444');
+                spawnParticles(targetX, targetY, 16, ['#ffffff', '#e2e8f0', '#38bdf8'], 200, [2, 5], 150);
+                applyDamage('venom', dmg, 'Ragnatela Intrappolante');
+
+            } else if (move === 'swingKick') {
+                // CALCIO ACROBATICO CON DONDOLIO
+                const dmg = Math.floor(110 + Math.random() * 55);
+                sound.playWebShoot();
+                setTimeout(() => sound.playImpact(true), 120);
+
+                // Ragnatela attaccata al cielo per dondolare
+                webLines.push({
+                    x1: (spidey.x + venom.x) * 0.55,
+                    y1: 0,
+                    x2: venom.x - 45 * spidey.scale,
+                    y2: venom.y - 85 * spidey.scale,
+                    life: 0.75,
+                    maxLife: 0.75
+                });
+
+                venom.action = 'hurt';
+                venom.actionTimer = 0.45;
+                venom.vx = 140;
+
+                triggerScreenShake(12, 0.28);
+                triggerFlash('#38bdf8', 0.35);
+                spawnShockwave(targetX, targetY, '#ef4444', 140);
+                spawnComicWord('POW!!', venom.x - 20, venom.y - 140 * venom.scale, '#ef4444', '#ffffff');
+                spawnParticles(targetX, targetY, 26, ['#ef4444', '#3b82f6', '#ffffff', '#facc15'], 320);
+                applyDamage('venom', dmg, 'Calcio Ragnatela Volante');
+
+            } else if (move === 'punchCombo') {
+                // RAFFICA DI PUGNI ACROBATICI
+                const dmg = Math.floor(95 + Math.random() * 50);
+                sound.playImpact(false);
+                setTimeout(() => sound.playImpact(true), 140);
+
+                venom.action = 'hurt';
+                venom.actionTimer = 0.45;
+                venom.vx = 95;
+
+                triggerScreenShake(9, 0.22);
+                spawnComicWord('BAM! CRACK!', venom.x - 10, venom.y - 135 * venom.scale, '#facc15', '#dc2626');
+                spawnParticles(targetX, targetY - 15, 22, ['#facc15', '#ef4444', '#ffffff'], 270);
+                applyDamage('venom', dmg, 'Combo Raffica Ragno');
+
+            } else if (move === 'dodgeSense') {
+                // SCHIVATA CON SENSO DI RAGNO + CONTRATTACCO
+                const dmg = Math.floor(90 + Math.random() * 45);
+                sound.playSpideySense();
+                spidey.senseRings = 0.85;
+                setTimeout(() => sound.playImpact(false), 150);
+
+                venom.action = 'hurt';
+                venom.actionTimer = 0.4;
+                spawnShockwave(spidey.x, spidey.y - 95 * spidey.scale, '#facc15', 110);
+                spawnComicWord('BZZZT! ZAP!', spidey.x, spidey.y - 150 * spidey.scale, '#fde047', '#000000');
+                spawnParticles(targetX, targetY, 18, ['#fde047', '#38bdf8', '#ffffff'], 240);
+                applyDamage('venom', dmg, 'Contrattacco Senso di Ragno');
+            }
+        }
+
+        function triggerVenomMove() {
+            // Se Venom era intrappolato, si libera con furia!
+            venom.trappedTimer = 0;
+
+            const moves = ['tentacleWhip', 'groundSlam', 'sonicRoar', 'clawSlash'];
+            const available = moves.filter(m => m !== venom.action);
+            const move = available[Math.floor(Math.random() * available.length)];
+
+            venom.action = move;
+            venom.actionTimer = 0.7;
+            venom.actionDuration = 0.7;
+
+            const targetX = spidey.x + 25 * spidey.scale;
+            const targetY = spidey.y - 50 * spidey.scale;
+
+            if (move === 'tentacleWhip') {
+                // FRUSTATA CON TENTACOLI DEL SIMBIONTE
+                const dmg = Math.floor(85 + Math.random() * 50);
+                sound.playImpact(true);
+
+                spidey.action = 'hurt';
+                spidey.actionTimer = 0.45;
+                spidey.vx = -130;
+
+                triggerScreenShake(11, 0.25);
+                spawnComicWord('WHIP! SLASH!', spidey.x + 15, spidey.y - 130 * spidey.scale, '#c084fc', '#000000');
+                spawnParticles(targetX, targetY, 24, ['#090d16', '#581c87', '#a855f7', '#ffffff'], 280, [4, 9]);
+                applyDamage('spidey', dmg, 'Frustata Simbionte');
+
+            } else if (move === 'groundSlam') {
+                // BALZO PESANTE CON ONDA D'URTO (SCREEN SHAKE)
+                const dmg = Math.floor(120 + Math.random() * 55);
+                sound.playImpact(true);
+
+                spidey.action = 'hurt';
+                spidey.actionTimer = 0.5;
+                spidey.vy = -180;
+                spidey.vx = -150;
+
+                triggerScreenShake(18, 0.38);
+                triggerFlash('#a855f7', 0.4);
+                spawnShockwave(spidey.x + 40, spidey.baseY, '#a855f7', 210);
+                spawnComicWord('SMASH!!', (spidey.x + venom.x) / 2, spidey.y - 145 * spidey.scale, '#a855f7', '#ffffff');
+                spawnParticles(spidey.x + 30, spidey.baseY - 10, 34, ['#0f172a', '#6b21a8', '#94a3b8', '#e2e8f0'], 360, [4, 10], 550);
+                applyDamage('spidey', dmg, 'Schianto Sismico');
+
+            } else if (move === 'sonicRoar') {
+                // RUGGITO DEL SIMBIONTE
+                const dmg = Math.floor(95 + Math.random() * 45);
+                sound.playVenomRoar();
+                venom.roarWave = 0.75;
+
+                spidey.action = 'hurt';
+                spidey.actionTimer = 0.45;
+                spidey.vx = -110;
+
+                triggerScreenShake(14, 0.35);
+                spawnShockwave(venom.x - 40 * venom.scale, venom.y - 95 * venom.scale, '#d946ef', 240);
+                spawnComicWord('ROAAAAR!!', venom.x - 50, venom.y - 165 * venom.scale, '#f43f5e', '#000000');
+                spawnParticles(venom.x - 45 * venom.scale, venom.y - 90 * venom.scale, 25, ['#d946ef', '#7e22ce', '#ffffff'], 310, [3, 7], 80);
+                applyDamage('spidey', dmg, 'Ruggito Abissale');
+
+            } else if (move === 'clawSlash') {
+                // ARTIGLIATA DEVASTANTE
+                const dmg = Math.floor(105 + Math.random() * 50);
+                sound.playImpact(true);
+
+                spidey.action = 'hurt';
+                spidey.actionTimer = 0.45;
+                spidey.vx = -125;
+
+                triggerScreenShake(12, 0.25);
+                spawnComicWord('RIP! CRASH!', spidey.x + 10, spidey.y - 130 * spidey.scale, '#f87171', '#000000');
+                spawnParticles(targetX, targetY, 24, ['#ef4444', '#090d16', '#9333ea', '#ffffff'], 290);
+                applyDamage('spidey', dmg, 'Artigliata Letale');
+            }
+        }
+
+        function applyDamage(target, amount, moveName) {
+            if (target === 'venom') {
+                state.venomHp = Math.max(0, state.venomHp - amount);
+                addMoveFeed('spidey', moveName, amount);
+                if (state.venomHp <= 0) {
+                    finishBattle('spidey');
+                }
+            } else {
+                state.spideyHp = Math.max(0, state.spideyHp - amount);
+                addMoveFeed('venom', moveName, amount);
+                if (state.spideyHp <= 0) {
+                    finishBattle('venom');
+                }
+            }
+        }
+
+        /**
+         * FINE SCONTRO CON EFFETTO SLOW-MOTION KO E SCHERMATA VITTORIA
+         */
+        function finishBattle(winner) {
+            state.isGameOver = true;
+            state.slowMoFactor = 0.22; // Attiva Slow-Motion epico!
+            state.slowMoTimer = 1.6;
+            state.autoFight = false;
+            updateAutoFightUI();
+
+            sound.playVictory();
+            triggerScreenShake(22, 0.5);
+            triggerFlash('#ffffff', 0.75);
+
+            if (winner === 'spidey') {
+                spidey.action = 'victory';
+                venom.action = 'ko';
+                spawnComicWord('K.O.!!', venom.x, venom.y - 140 * venom.scale, '#facc15', '#dc2626');
+                showBanner('K.O.!', 'SPIDER-MAN TRIONFA SU NEW YORK!', 0);
+            } else {
+                venom.action = 'victory';
+                spidey.action = 'ko';
+                spawnComicWord('K.O.!!', spidey.x, spidey.y - 130 * spidey.scale, '#d946ef', '#000000');
+                showBanner('K.O.!', 'VENOM CONQUISTA LA NOTTE!', 0);
+            }
+
+            // Esplosione di coriandoli / scintille celebrazione
+            const winX = winner === 'spidey' ? spidey.x : venom.x;
+            const winY = winner === 'spidey' ? spidey.y - 80 : venom.y - 90;
+            const confettiColors = winner === 'spidey' 
+                ? ['#ef4444', '#3b82f6', '#ffffff', '#facc15'] 
+                : ['#a855f7', '#ec4899', '#ffffff', '#38bdf8'];
+            spawnParticles(winX, winY, 70, confettiColors, 420, [4, 9], 260);
+
+            // Mostra finestra modale dopo lo slow-motion
+            setTimeout(() => {
+                centerBanner.classList.add('hidden');
+                winnerTitle.textContent = winner === 'spidey' ? 'SPIDER-MAN VINCE!' : 'VENOM VINCE!';
+                winnerTitle.className = `font-comic text-5xl sm:text-6xl comic-stroke-lg mt-2 mb-1 ${
+                    winner === 'spidey' ? 'text-red-500' : 'text-purple-400'
+                }`;
+                winnerSubtitle.textContent = winner === 'spidey'
+                    ? 'Con grandi poteri derivano grandi vittorie! Il simbionte è stato sconfitto.'
+                    : 'Noi siamo Venom! Nessuno può fermare la furia del simbionte.';
+                statHits.textContent = state.totalHits;
+                statMaxCombo.textContent = `${state.maxCombo} HIT`;
+                victoryModal.classList.remove('hidden');
+            }, 1900);
+        }
+
+        function resetBattle(nextRound = false) {
+            if (nextRound) state.round++;
+            else state.round = 1;
+
+            roundBadge.textContent = `ROUND ${state.round}`;
+            state.spideyHp = MAX_HP;
+            state.venomHp = MAX_HP;
+            state.isGameOver = false;
+            state.slowMoFactor = 1.0;
+            state.slowMoTimer = 0;
+            state.combo = 0;
+            state.maxCombo = 0;
+            state.totalHits = 0;
+            state.lastAttacker = null;
+
+            spidey.action = 'idle';
+            spidey.actionTimer = 0;
+            spidey.x = spidey.baseX;
+            spidey.y = spidey.baseY;
+            spidey.vx = 0;
+            spidey.vy = 0;
+            spidey.senseRings = 0;
+
+            venom.action = 'idle';
+            venom.actionTimer = 0;
+            venom.x = venom.baseX;
+            venom.y = venom.baseY;
+            venom.vx = 0;
+            venom.vy = 0;
+            venom.trappedTimer = 0;
+            venom.roarWave = 0;
+
+            particles = [];
+            webLines = [];
+            comicPopups = [];
+            shockwaves = [];
+            moveFeed.innerHTML = '';
+
+            victoryModal.classList.add('hidden');
+            updateHUD();
+            showBanner(`ROUND ${state.round} - INIZIA!`, 'Schiaccia COMBATTI per scatenare lo scontro!', 1600);
+        }
+
+        /**
+         * DISEGNO DEI PERSONAGGI E DELLO SCENARIO SUL CANVAS
+         */
+        function drawBackground(w, h) {
+            // Cielo notturno gradiente
+            const skyGrad = ctx.createLinearGradient(0, 0, 0, h);
+            skyGrad.addColorStop(0, '#040711');
+            skyGrad.addColorStop(0.55, '#0f172a');
+            skyGrad.addColorStop(1, '#1e1b4b');
+            ctx.fillStyle = skyGrad;
+            ctx.fillRect(0, 0, w, h);
+
+            // Luna piena luminosa con alone
+            const moonX = w * 0.5;
+            const moonY = h * 0.22;
+            const moonR = Math.min(w, h) * 0.11;
+
+            const moonGlow = ctx.createRadialGradient(moonX, moonY, moonR * 0.3, moonX, moonY, moonR * 2.8);
+            moonGlow.addColorStop(0, 'rgba(226, 232, 240, 0.35)');
+            moonGlow.addColorStop(0.5, 'rgba(99, 102, 241, 0.12)');
+            moonGlow.addColorStop(1, 'rgba(15, 23, 42, 0)');
+            ctx.fillStyle = moonGlow;
+            ctx.beginPath();
+            ctx.arc(moonX, moonY, moonR * 2.8, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#f8fafc';
+            ctx.beginPath();
+            ctx.arc(moonX, moonY, moonR, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Crateri lunari leggeri
+            ctx.fillStyle = 'rgba(203, 213, 225, 0.45)';
+            ctx.beginPath();
+            ctx.arc(moonX - moonR * 0.3, moonY - moonR * 0.2, moonR * 0.22, 0, Math.PI * 2);
+            ctx.arc(moonX + moonR * 0.25, moonY + moonR * 0.25, moonR * 0.16, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Grattacieli di New York
+            buildings.forEach(b => {
+                ctx.fillStyle = b.layer === 0 ? '#090e1d' : '#0f172a';
+                ctx.fillRect(b.x, b.y, b.w, b.h);
+
+                // Bordo neon sottile sui palazzi in primo piano
+                if (b.layer === 1) {
+                    ctx.strokeStyle = 'rgba(56, 189, 248, 0.15)';
+                    ctx.lineWidth = 1.5;
+                    ctx.strokeRect(b.x, b.y, b.w, b.h);
+                }
+
+                // Antenna grattacielo
+                if (b.hasSpire) {
+                    ctx.strokeStyle = '#334155';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.moveTo(b.x + b.w * 0.5, b.y);
+                    ctx.lineTo(b.x + b.w * 0.5, b.y - 26);
+                    ctx.stroke();
+
+                    // Luce rossa lampeggiante in cima
+                    if (Math.sin(state.time * 4 + b.x) > 0) {
+                        ctx.fillStyle = '#ef4444';
+                        ctx.beginPath();
+                        ctx.arc(b.x + b.w * 0.5, b.y - 27, 2.2, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                }
+
+                // Finestre illuminate
+                b.windows.forEach(win => {
+                    if (win.lit) {
+                        ctx.fillStyle = win.color;
+                        ctx.globalAlpha = b.layer === 0 ? 0.35 : 0.7;
+                        ctx.fillRect(b.x + win.rx, b.y + win.ry, 5, 8);
+                        ctx.globalAlpha = 1;
+                    }
+                });
+            });
+
+            // Tetto / Arena di combattimento in primo piano
+            const floorY = h * 0.82;
+            const floorGrad = ctx.createLinearGradient(0, floorY, 0, h);
+            floorGrad.addColorStop(0, '#1e293b');
+            floorGrad.addColorStop(0.2, '#0f172a');
+            floorGrad.addColorStop(1, '#020617');
+            ctx.fillStyle = floorGrad;
+            ctx.fillRect(0, floorY, w, h - floorY);
+
+            // Cornicione luminoso del tetto
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(0, floorY);
+            ctx.lineTo(w, floorY);
+            ctx.stroke();
+
+            // Ombre sotto i personaggi
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+            ctx.beginPath();
+            ctx.ellipse(spidey.x, floorY + 8, 36 * spidey.scale, 9 * spidey.scale, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.ellipse(venom.x, floorY + 8, 54 * venom.scale, 12 * venom.scale, 0, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        /**
+         * DISEGNO ARTICOLATO DI SPIDER-MAN
+         */
+        function drawSpiderMan() {
+            ctx.save();
+            ctx.translate(spidey.x, spidey.y);
+            ctx.scale(spidey.scale, spidey.scale);
+
+            const t = state.time;
+            let bodyTilt = 0.12;
+            let bobY = Math.sin(t * 6) * 4;
+            let jumpOffset = 0;
+
+            if (spidey.action === 'swingKick') {
+                bodyTilt = 0.65;
+                jumpOffset = -55 * Math.sin((1 - spidey.actionTimer / spidey.actionDuration) * Math.PI);
+            } else if (spidey.action === 'punchCombo') {
+                bodyTilt = 0.35;
+                bobY = Math.sin(t * 35) * 6;
+            } else if (spidey.action === 'dodgeSense') {
+                bodyTilt = -0.35;
+                jumpOffset = -28;
+            } else if (spidey.action === 'hurt') {
+                bodyTilt = -0.45;
+            } else if (spidey.action === 'victory') {
+                jumpOffset = -Math.abs(Math.sin(t * 7)) * 22;
+                bodyTilt = 0;
+            } else if (spidey.action === 'ko') {
+                ctx.translate(0, -12);
+                ctx.rotate(-Math.PI / 2.1);
+                bodyTilt = 0;
+                bobY = 0;
+            }
+
+            ctx.translate(0, bobY + jumpOffset);
+            ctx.rotate(bodyTilt);
+
+            // Aura Senso di Ragno intorno alla testa
+            if (spidey.senseRings > 0) {
+                ctx.save();
+                ctx.translate(6, -105);
+                ctx.strokeStyle = `rgba(250, 204, 21, ${spidey.senseRings})`;
+                ctx.lineWidth = 3;
+                for (let i = 1; i <= 3; i++) {
+                    ctx.beginPath();
+                    ctx.arc(0, 0, 22 + i * 11 + Math.sin(t * 30) * 3, -Math.PI * 0.85, -Math.PI * 0.15);
+                    ctx.stroke();
+                }
+                ctx.restore();
+            }
+
+            // Gamba posteriore (Blu)
+            ctx.strokeStyle = '#1d4ed8';
+            ctx.lineWidth = 13;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.beginPath();
+            ctx.moveTo(-6, -48);
+            ctx.lineTo(-24, -22);
+            ctx.lineTo(-32, -2);
+            ctx.stroke();
+
+            // Stivale posteriore (Rosso)
+            ctx.strokeStyle = '#dc2626';
+            ctx.lineWidth = 13;
+            ctx.beginPath();
+            ctx.moveTo(-27, -14);
+            ctx.lineTo(-32, -2);
+            ctx.stroke();
+
+            // Gamba anteriore (dinamica in caso di calcio!)
+            ctx.strokeStyle = '#2563eb';
+            ctx.lineWidth = 13;
+            ctx.beginPath();
+            if (spidey.action === 'swingKick') {
+                ctx.moveTo(6, -48);
+                ctx.lineTo(42, -55);
+                ctx.lineTo(75, -62);
+            } else {
+                ctx.moveTo(6, -48);
+                ctx.lineTo(24, -24);
+                ctx.lineTo(18, -2);
+            }
+            ctx.stroke();
+
+            // Stivale anteriore (Rosso)
+            ctx.strokeStyle = '#ef4444';
+            ctx.lineWidth = 13;
+            ctx.beginPath();
+            if (spidey.action === 'swingKick') {
+                ctx.moveTo(52, -57);
+                ctx.lineTo(75, -62);
+            } else {
+                ctx.moveTo(21, -13);
+                ctx.lineTo(18, -2);
+            }
+            ctx.stroke();
+
+            // Busto muscoloso (Rosso e Blu)
+            ctx.fillStyle = '#dc2626';
+            ctx.beginPath();
+            ctx.moveTo(-16, -86);
+            ctx.lineTo(18, -86);
+            ctx.lineTo(12, -46);
+            ctx.lineTo(-12, -46);
+            ctx.closePath();
+            ctx.fill();
+
+            // Fianchi blu
+            ctx.fillStyle = '#1d4ed8';
+            ctx.fillRect(-13, -64, 5, 18);
+            ctx.fillRect(8, -64, 5, 18);
+
+            // Emblema Ragno nero sul petto
+            ctx.fillStyle = '#090d16';
+            ctx.beginPath();
+            ctx.ellipse(3, -68, 4, 6, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#090d16';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(-4, -73); ctx.lineTo(10, -63);
+            ctx.moveTo(10, -73); ctx.lineTo(-4, -63);
+            ctx.stroke();
+
+            // Braccio posteriore
+            ctx.strokeStyle = '#dc2626';
+            ctx.lineWidth = 11;
+            ctx.beginPath();
+            ctx.moveTo(-12, -82);
+            if (spidey.action === 'victory') {
+                ctx.lineTo(-28, -115);
+            } else {
+                ctx.lineTo(-28, -64);
+                ctx.lineTo(-14, -52);
+            }
+            ctx.stroke();
+
+            // Testa / Maschera di Spider-Man
+            ctx.save();
+            ctx.translate(5, -102);
+            ctx.fillStyle = '#ef4444';
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 15, 18, 0.08, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#7f1d1d';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+
+            // Linee ragnatela sottili sulla maschera
+            ctx.strokeStyle = 'rgba(15, 23, 42, 0.35)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(4, -17); ctx.lineTo(4, 17);
+            ctx.moveTo(-14, -2); ctx.lineTo(15, -2);
+            ctx.stroke();
+
+            // Occhi bianchi espressivi con bordo nero
+            ctx.fillStyle = '#ffffff';
+            ctx.strokeStyle = '#090d16';
+            ctx.lineWidth = 2.5;
+            // Occhio sinistro
+            ctx.beginPath();
+            ctx.moveTo(-7, -4);
+            ctx.quadraticCurveTo(-1, -8, 2, -1);
+            ctx.quadraticCurveTo(-3, 4, -7, -4);
+            ctx.fill();
+            ctx.stroke();
+            // Occhio destro
+            ctx.beginPath();
+            ctx.moveTo(6, -1);
+            ctx.quadraticCurveTo(10, -8, 15, -4);
+            ctx.quadraticCurveTo(11, 4, 6, -1);
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+
+            // Braccio anteriore (gesto lancio ragnatela o pugno)
+            ctx.strokeStyle = '#ef4444';
+            ctx.lineWidth = 11;
+            ctx.beginPath();
+            ctx.moveTo(14, -82);
+            if (spidey.action === 'webShot') {
+                ctx.lineTo(38, -78);
+                ctx.lineTo(58, -76);
+            } else if (spidey.action === 'punchCombo') {
+                const punchExt = Math.sin(t * 45) * 16;
+                ctx.lineTo(35 + punchExt, -78);
+            } else if (spidey.action === 'victory') {
+                ctx.lineTo(30, -118);
+            } else {
+                ctx.lineTo(28, -66);
+                ctx.lineTo(36, -76);
+            }
+            ctx.stroke();
+
+            ctx.restore();
+        }
+
+        /**
+         * DISEGNO ARTICOLATO E IMPONENTE DI VENOM
+         */
+        function drawVenom() {
+            ctx.save();
+            ctx.translate(venom.x, venom.y);
+            ctx.scale(venom.scale, venom.scale);
+
+            const t = state.time;
+            let bodyTilt = -0.14;
+            let bobY = Math.sin(t * 4.5 + 1) * 5;
+            let jumpOffset = 0;
+
+            if (venom.action === 'groundSlam') {
+                jumpOffset = -45 * Math.sin((1 - venom.actionTimer / venom.actionDuration) * Math.PI);
+                bodyTilt = -0.45;
+            } else if (venom.action === 'sonicRoar') {
+                bodyTilt = -0.28;
+                bobY = Math.sin(t * 40) * 4;
+            } else if (venom.action === 'hurt' || venom.action === 'trapped') {
+                bodyTilt = 0.25;
+            } else if (venom.action === 'ko') {
+                ctx.translate(0, -18);
+                ctx.rotate(Math.PI / 2.1);
+                bodyTilt = 0;
+                bobY = 0;
+            }
+
+            ctx.translate(0, bobY + jumpOffset);
+            ctx.rotate(bodyTilt);
+
+            // Tentacoli del simbionte animati dietro la schiena
+            ctx.strokeStyle = '#090d16';
+            ctx.lineCap = 'round';
+            for (let i = 0; i < 4; i++) {
+                const wave = Math.sin(t * 6 + i * 1.7) * 24;
+                const whipExtend = venom.action === 'tentacleWhip' ? -95 : 0;
+                ctx.lineWidth = 9 - i * 1.3;
+                ctx.beginPath();
+                ctx.moveTo(10, -85 + i * 12);
+                ctx.bezierCurveTo(
+                    45 + wave, -125 - i * 14,
+                    -10 + whipExtend, -145 + wave,
+                    -35 + whipExtend * 1.3 + wave * 0.5, -110 - i * 10
+                );
+                ctx.stroke();
+
+                // Riflesso viola simbionte sui tentacoli
+                ctx.strokeStyle = 'rgba(168, 85, 247, 0.45)';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                ctx.strokeStyle = '#090d16';
+            }
+
+            // Gambe massicce di Venom
+            ctx.strokeStyle = '#090d16';
+            ctx.lineWidth = 21;
+            ctx.lineJoin = 'round';
+            // Gamba sinistra
+            ctx.beginPath();
+            ctx.moveTo(-14, -56);
+            ctx.lineTo(-32, -26);
+            ctx.lineTo(-36, -2);
+            ctx.stroke();
+            // Gamba destra
+            ctx.beginPath();
+            ctx.moveTo(14, -56);
+            ctx.lineTo(32, -26);
+            ctx.lineTo(38, -2);
+            ctx.stroke();
+
+            // Busto gigantesco e muscoloso
+            const torsoGrad = ctx.createLinearGradient(-35, -125, 35, -50);
+            torsoGrad.addColorStop(0, '#1e1b4b');
+            torsoGrad.addColorStop(0.4, '#090d16');
+            torsoGrad.addColorStop(1, '#020617');
+            ctx.fillStyle = torsoGrad;
+
+            ctx.beginPath();
+            ctx.moveTo(-36, -122);
+            ctx.lineTo(36, -122);
+            ctx.lineTo(24, -52);
+            ctx.lineTo(-24, -52);
+            ctx.closePath();
+            ctx.fill();
+
+            // Contorno luce viola simbionte sul busto
+            ctx.strokeStyle = 'rgba(168, 85, 247, 0.55)';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // Grande Ragno Bianco iconico sul petto di Venom
+            ctx.fillStyle = '#f8fafc';
+            ctx.beginPath();
+            ctx.ellipse(-6, -86, 8, 12, -0.1, 0, Math.PI * 2);
+            ctx.fill();
+            // Zampe del ragno bianco che avvolgono i pettorali
+            ctx.strokeStyle = '#f8fafc';
+            ctx.lineWidth = 3.2;
+            ctx.beginPath();
+            ctx.moveTo(-12, -94); ctx.lineTo(-30, -108);
+            ctx.moveTo(-13, -88); ctx.lineTo(-32, -92);
+            ctx.moveTo(-12, -82); ctx.lineTo(-28, -70);
+            ctx.moveTo(0, -94); ctx.lineTo(22, -108);
+            ctx.moveTo(1, -88); ctx.lineTo(25, -92);
+            ctx.moveTo(0, -82); ctx.lineTo(20, -70);
+            ctx.stroke();
+
+            // Braccio posteriore muscoloso
+            ctx.strokeStyle = '#090d16';
+            ctx.lineWidth = 18;
+            ctx.beginPath();
+            ctx.moveTo(28, -114);
+            ctx.lineTo(48, -82);
+            ctx.lineTo(34, -56);
+            ctx.stroke();
+
+            // Testa mostruosa di Venom
+            ctx.save();
+            ctx.translate(-16, -132);
+            ctx.fillStyle = '#090d16';
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 21, 23, -0.15, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(192, 132, 252, 0.6)';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+
+            // Occhi bianchi frastagliati tipici di Venom
+            ctx.fillStyle = '#ffffff';
+            // Occhio sinistro (in primo piano)
+            ctx.beginPath();
+            ctx.moveTo(-17, -6);
+            ctx.quadraticCurveTo(-8, -14, -2, -2);
+            ctx.quadraticCurveTo(-11, 2, -17, -6);
+            ctx.fill();
+            // Occhio destro
+            ctx.beginPath();
+            ctx.moveTo(2, -3);
+            ctx.quadraticCurveTo(9, -14, 16, -7);
+            ctx.quadraticCurveTo(10, 2, 2, -3);
+            ctx.fill();
+
+            // Bocca enorme spalancata con denti aguzzi
+            const mouthOpen = venom.action === 'sonicRoar' ? 15 : 10 + Math.sin(t * 7) * 2;
+            ctx.fillStyle = '#450a0a';
+            ctx.beginPath();
+            ctx.moveTo(-18, 4);
+            ctx.quadraticCurveTo(-4, 2, 12, 6);
+            ctx.quadraticCurveTo(-2, 4 + mouthOpen * 1.6, -18, 4);
+            ctx.fill();
+
+            // Denti aguzzi bianchi
+            ctx.fillStyle = '#f8fafc';
+            for (let d = -15; d <= 8; d += 5.5) {
+                // Denti superiori
+                ctx.beginPath();
+                ctx.moveTo(d, 4);
+                ctx.lineTo(d + 2.5, 4 + mouthOpen * 0.55);
+                ctx.lineTo(d + 5, 4);
+                ctx.fill();
+            }
+
+            // Lingua rossa lunga e sinuosa animata
+            const tongueWave = Math.sin(t * 14) * 5;
+            ctx.strokeStyle = '#ef4444';
+            ctx.lineWidth = 4.5;
+            ctx.beginPath();
+            ctx.moveTo(-8, 8);
+            ctx.quadraticCurveTo(-22, 14 + tongueWave, -34, 10 - tongueWave);
+            ctx.stroke();
+            ctx.restore();
+
+            // Braccio anteriore artigliato
+            ctx.strokeStyle = '#090d16';
+            ctx.lineWidth = 19;
+            ctx.beginPath();
+            ctx.moveTo(-28, -112);
+            if (venom.action === 'clawSlash' || venom.action === 'groundSlam') {
+                ctx.lineTo(-58, -92);
+                ctx.lineTo(-76, -68);
+            } else {
+                ctx.lineTo(-46, -84);
+                ctx.lineTo(-56, -64);
+            }
+            ctx.stroke();
+
+            // Artigli bianchi affilati
+            const clawTipX = (venom.action === 'clawSlash' || venom.action === 'groundSlam') ? -76 : -56;
+            const clawTipY = (venom.action === 'clawSlash' || venom.action === 'groundSlam') ? -68 : -64;
+            ctx.strokeStyle = '#e2e8f0';
+            ctx.lineWidth = 2.5;
+            for (let c = -1; c <= 1; c++) {
+                ctx.beginPath();
+                ctx.moveTo(clawTipX, clawTipY + c * 4);
+                ctx.lineTo(clawTipX - 11, clawTipY + c * 6 + 3);
+                ctx.stroke();
+            }
+
+            // Ragnatele addosso a Venom quando è intrappolato!
+            if (venom.trappedTimer > 0) {
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+                ctx.lineWidth = 3.5;
+                for (let wLine = -115; wLine <= -60; wLine += 14) {
+                    ctx.beginPath();
+                    ctx.moveTo(-36, wLine);
+                    ctx.quadraticCurveTo(0, wLine + 8, 36, wLine - 4);
+                    ctx.stroke();
+                }
+            }
+
+            ctx.restore();
+        }
+
+        /**
+         * AGGIORNAMENTO FISICA ED EFFETTI AD OGNI FRAME
+         */
+        function update(dt) {
+            const effectiveDt = dt * state.slowMoFactor;
+            state.time += effectiveDt;
+
+            // Gestione Slow-Motion KO
+            if (state.slowMoTimer > 0) {
+                state.slowMoTimer -= dt;
+                if (state.slowMoTimer <= 0) {
+                    state.slowMoFactor = 1.0;
+                }
+            }
+
+            // Combattimento Automatico
+            if (state.autoFight && !state.isGameOver) {
+                state.autoFightTimer -= dt;
+                if (state.autoFightTimer <= 0) {
+                    executeCombatStep();
+                    state.autoFightTimer = 0.72;
+                }
+            }
+
+            // Ritorno elastico di Spider-Man alla posizione base
+            spidey.x += spidey.vx * effectiveDt;
+            spidey.y += spidey.vy * effectiveDt;
+            spidey.vx *= Math.pow(0.05, effectiveDt);
+            spidey.vy += 650 * effectiveDt;
+            if (spidey.y >= spidey.baseY) {
+                spidey.y = spidey.baseY;
+                spidey.vy = 0;
+            }
+            spidey.x += (spidey.baseX - spidey.x) * Math.min(1, effectiveDt * 7);
+
+            if (spidey.actionTimer > 0) {
+                spidey.actionTimer -= effectiveDt;
+                if (spidey.actionTimer <= 0 && !state.isGameOver) {
+                    spidey.action = 'idle';
+                }
+            }
+            if (spidey.senseRings > 0) {
+                spidey.senseRings = Math.max(0, spidey.senseRings - effectiveDt);
+            }
+
+            // Ritorno elastico di Venom alla posizione base
+            venom.x += venom.vx * effectiveDt;
+            venom.vx *= Math.pow(0.05, effectiveDt);
+            venom.x += (venom.baseX - venom.x) * Math.min(1, effectiveDt * 6);
+
+            if (venom.actionTimer > 0) {
+                venom.actionTimer -= effectiveDt;
+                if (venom.actionTimer <= 0 && !state.isGameOver) {
+                    venom.action = venom.trappedTimer > 0 ? 'trapped' : 'idle';
+                }
+            }
+            if (venom.trappedTimer > 0) {
+                venom.trappedTimer = Math.max(0, venom.trappedTimer - effectiveDt);
+                if (venom.trappedTimer === 0 && venom.action === 'trapped') {
+                    venom.action = 'idle';
+                }
+            }
+
+            // Aggiorna particelle
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx * effectiveDt;
+                p.y += p.vy * effectiveDt;
+                p.vy += p.gravity * effectiveDt;
+                p.life -= effectiveDt;
+                if (p.life <= 0) particles.splice(i, 1);
+            }
+
+            // Aggiorna ragnatele volanti
+            for (let i = webLines.length - 1; i >= 0; i--) {
+                webLines[i].life -= effectiveDt;
+                if (webLines[i].life <= 0) webLines.splice(i, 1);
+            }
+
+            // Aggiorna onde d'urto
+            for (let i = shockwaves.length - 1; i >= 0; i--) {
+                const sw = shockwaves[i];
+                sw.life -= effectiveDt;
+                sw.radius += (sw.maxRadius - sw.radius) * Math.min(1, effectiveDt * 12);
+                if (sw.life <= 0) shockwaves.splice(i, 1);
+            }
+
+            // Aggiorna fumetti onomatopeici
+            for (let i = comicPopups.length - 1; i >= 0; i--) {
+                const cp = comicPopups[i];
+                cp.x += cp.vx * effectiveDt;
+                cp.y += cp.vy * effectiveDt;
+                cp.vy *= 0.94;
+                cp.scale += (cp.targetScale - cp.scale) * Math.min(1, effectiveDt * 16);
+                cp.life -= effectiveDt;
+                if (cp.life <= 0) comicPopups.splice(i, 1);
+            }
+
+            // Aggiorna Screen Shake e Flash
+            if (state.shakeTime > 0) state.shakeTime -= dt;
+            if (state.flashAlpha > 0) state.flashAlpha = Math.max(0, state.flashAlpha - dt * 1.8);
+        }
+
+        function render() {
+            const rect = canvas.parentElement.getBoundingClientRect();
+            const w = rect.width;
+            const h = rect.height;
+
+            ctx.save();
+
+            // Applica tremore schermo (Screen Shake)
+            if (state.shakeTime > 0) {
+                const dx = (Math.random() - 0.5) * state.shakeIntensity * 2;
+                const dy = (Math.random() - 0.5) * state.shakeIntensity * 2;
+                ctx.translate(dx, dy);
+            }
+
+            drawBackground(w, h);
+
+            // Disegna onde d'urto
+            shockwaves.forEach(sw => {
+                ctx.save();
+                ctx.strokeStyle = sw.color;
+                ctx.globalAlpha = Math.max(0, sw.life / sw.maxLife);
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                ctx.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.restore();
+            });
+
+            // Disegna ragnatele attive
+            webLines.forEach(wl => {
+                ctx.save();
+                ctx.strokeStyle = '#ffffff';
+                ctx.globalAlpha = Math.min(1, wl.life / (wl.maxLife * 0.4));
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(wl.x1, wl.y1);
+                ctx.lineTo(wl.x2, wl.y2);
+                ctx.stroke();
+                ctx.restore();
+            });
+
+            // Disegna i due combattenti
+            drawSpiderMan();
+            drawVenom();
+
+            // Disegna particelle
+            particles.forEach(p => {
+                ctx.save();
+                ctx.fillStyle = p.color;
+                ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            });
+
+            // Disegna fumetti onomatopeici stile Comic Book
+            comicPopups.forEach(cp => {
+                ctx.save();
+                ctx.translate(cp.x, cp.y);
+                ctx.rotate(cp.rotation);
+                ctx.scale(cp.scale, cp.scale);
+                ctx.globalAlpha = Math.min(1, cp.life * 2.5);
+
+                ctx.font = '900 34px "Bangers", cursive';
+                ctx.textAlign = 'center';
+                ctx.lineWidth = 6;
+                ctx.strokeStyle = cp.borderColor;
+                ctx.strokeText(cp.text, 0, 0);
+
+                ctx.fillStyle = cp.color;
+                ctx.fillText(cp.text, 0, 0);
+                ctx.restore();
+            });
+
+            // Lampo critico a schermo intero
+            if (state.flashAlpha > 0) {
+                ctx.fillStyle = state.flashColor;
+                ctx.globalAlpha = state.flashAlpha;
+                ctx.fillRect(0, 0, w, h);
+            }
+
+            ctx.restore();
+        }
+
+        // Loop principale a 60fps
+        let lastTimestamp = 0;
+        function gameLoop(timestamp) {
+            const dt = Math.min(0.05, (timestamp - lastTimestamp) / 1000 || 0.016);
+            lastTimestamp = timestamp;
+
+            update(dt);
+            render();
+            requestAnimationFrame(gameLoop);
+        }
+
+        /**
+         * GESTIONE EVENTI PULSANTI E TASTIERA
+         */
+        function updateAutoFightUI() {
+            if (state.autoFight) {
+                autoDot.classList.remove('bg-slate-500');
+                autoDot.classList.add('bg-emerald-400', 'animate-ping');
+                autoStateText.textContent = 'ON';
+                autoStateText.className = 'text-emerald-400';
+            } else {
+                autoDot.classList.add('bg-slate-500');
+                autoDot.classList.remove('bg-emerald-400', 'animate-ping');
+                autoStateText.textContent = 'OFF';
+                autoStateText.className = 'text-slate-400';
+            }
+        }
+
+        fightBtn.addEventListener('click', () => {
+            if (state.isGameOver) {
+                resetBattle(true);
+            } else {
+                executeCombatStep();
+            }
+        });
+
+        autoFightBtn.addEventListener('click', () => {
+            sound.init();
+            if (state.isGameOver) resetBattle(true);
+            state.autoFight = !state.autoFight;
+            state.autoFightTimer = 0.1;
+            updateAutoFightUI();
+        });
+
+        resetBtnFooter.addEventListener('click', () => {
+            sound.init();
+            resetBattle(false);
+        });
+
+        restartBtnModal.addEventListener('click', () => {
+            sound.init();
+            resetBattle(true);
+        });
+
+        audioToggleBtn.addEventListener('click', () => {
+            const isMuted = sound.toggleMute();
+            iconSoundOn.classList.toggle('hidden', isMuted);
+            iconSoundOff.classList.toggle('hidden', !isMuted);
+        });
+
+        // Supporto barra spaziatrice per combattere velocemente da tastiera
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') {
+                e.preventDefault();
+                if (!state.isGameOver) executeCombatStep();
+            }
+        });
+
+        // Avvio applicazione al caricamento della finestra
+        window.onload = function () {
+            resizeCanvas();
+            updateHUD();
+            showBanner('ROUND 1 - INIZIA!', 'Schiaccia COMBATTI per scatenare lo scontro!', 1800);
+            requestAnimationFrame(gameLoop);
+        };
+    </script>
+</body>
+</html>
